@@ -6,6 +6,6 @@ struct KeyLockerApp: App {
         WindowGroup {
             ContentView()
         }
-        .defaultSize(width: 400, height: 320)
+        .windowResizability(.contentSize)
     }
 }

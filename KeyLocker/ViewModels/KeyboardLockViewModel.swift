@@ -5,9 +5,12 @@ import Foundation
 final class KeyboardLockViewModel: ObservableObject {
     @Published private(set) var status: KeyboardStatus = .unlocked
     @Published private(set) var isAccessibilityGranted = false
+    @Published var isAccessibilityAlertPresented = false
+    @Published var shouldHighlightAccessibility = false
 
     private let service = KeyboardLockService()
     private var accessibilityMonitoringTask: Task<Void, Never>?
+    private var highlightTask: Task<Void, Never>?
 
     init() {
         refreshAccessibilityStatus()
@@ -15,6 +18,15 @@ final class KeyboardLockViewModel: ObservableObject {
     }
 
     func lockKeyboard() {
+        refreshAccessibilityStatus()
+
+        guard isAccessibilityGranted else {
+            service.requestAccessibilityPermission()
+            isAccessibilityAlertPresented = true
+            highlightAccessibilitySection()
+            return
+        }
+
         if service.lock() {
             status = .locked
         }
@@ -34,6 +46,16 @@ final class KeyboardLockViewModel: ObservableObject {
 
     private func refreshAccessibilityStatus() {
         isAccessibilityGranted = service.isAccessibilityGranted()
+    }
+
+    private func highlightAccessibilitySection() {
+        highlightTask?.cancel()
+        shouldHighlightAccessibility = true
+        highlightTask = Task {
+            try? await Task.sleep(for: .seconds(2.5))
+            guard !Task.isCancelled else { return }
+            shouldHighlightAccessibility = false
+        }
     }
 
     private func startAccessibilityMonitoring() {
